@@ -282,8 +282,11 @@ q.addEventListener('input',function(){clearTimeout(timer);var v=q.value.trim(),m
 $('form').addEventListener('submit',function(e){e.preventDefault();clearTimeout(timer);seq++;hits.hidden=true;if(q.value.trim())find(q.value.trim()+', Chicago, IL')});
 document.addEventListener('click',function(e){if(!$('find').contains(e.target))hits.hidden=true});
 ['3200 N Broadway','3600 N Halsted St','2828 N Clark St','1100 W George St'].forEach(function(a){var b=document.createElement('button');b.className='lv-btn';b.textContent=a;b.onclick=function(){find(a+', Chicago, IL')};$('tries').appendChild(b)});
-function find(text,key){q.blur();say('Finding that address...');var p={f:'json',maxLocations:1,singleLine:text};if(key)p.magicKey=key;
-  get(GEO+'findAddressCandidates',p).then(function(j){var c=j.candidates&&j.candidates[0];if(!c||c.score<85){say('That address did not come up. Check the spelling, or try one of the examples.');return}load(c.location.y,c.location.x,c.address.split(',')[0])}).catch(function(){say('Address search is not answering. Check your connection and try again.')})}
+function find(text,key){q.blur();say('Finding that address...');var p={f:'json',maxLocations:1,outFields:'Addr_type',singleLine:text};if(key)p.magicKey=key;
+  get(GEO+'findAddressCandidates',p).then(function(j){var c=j.candidates&&j.candidates[0];if(!c||c.score<85||/^(Locality|Postal)/.test(c.attributes&&c.attributes.Addr_type)){say('That address did not come up. Check the spelling, or try one of the examples.');return}load(c.location.y,c.location.x,c.address.split(',')[0])}).catch(function(){say('Address search is not answering. Check your connection and try again.')})}
+
+/* links shared from the old site carried the address this way */
+var old=new URLSearchParams(location.search).get('address');if(old)find(old+(/chicago/i.test(old)?'':', Chicago, IL'));
 
 /* ---------- the data ---------- */
 function load(lat,lon,label){say('Reading three years of city records...');

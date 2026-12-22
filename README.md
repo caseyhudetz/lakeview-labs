@@ -1,3 +1,13 @@
+# My Block
+
+Type an address in Chicago's 44th Ward and read a short story about that block from live 311 records: what gets reported, how fast the city answers, what keeps coming back and what is still waiting.
+
+Live at [lakeview-labs.hudetz.workers.dev](https://lakeview-labs.hudetz.workers.dev). The app is one file, `public/index.html`, deployed by Cloudflare from this repo. Only `public/` is served. It uses the shared Lakeview design system from `caseyhudetz/lab-template`.
+
+The other files in this repo are from the earlier Lakeview Labs site and are not published. Their notes follow.
+
+---
+
 # Lakeview Labs
 
 The site for [Lakeview Labs](https://lakeviewlabs.org) — a small, non-commercial
