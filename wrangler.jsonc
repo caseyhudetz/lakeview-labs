@@ -1,0 +1,6 @@
+{
+  // Must match the Worker this repo is connected to in Cloudflare.
+  "name": "lakeview-labs",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" }
+}
