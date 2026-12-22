@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My Block: what your block asks the city for, and what happens next</title>
+<meta name="description" content="Type an address in Chicago's 44th Ward to see what gets reported on that block, how fast the city answers, what keeps coming back and what is still waiting.">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* lakeview:start v2
+   The shared look for every Lakeview app. Source of truth:
+   github.com/caseyhudetz/lab-template/blob/main/design/lakeview.css
+   Do not edit this copy. Change the source, then run design/sync.mjs. */
+:root {
+  color-scheme: light;
+
+  /* color */
+  --paper: #FAFAF8;      /* page background */
+  --surface: #FFFFFF;    /* cards, sheets, inputs, header */
+  --wash: #EEECE6;       /* quiet fill: tags, empty states, map ground */
+  --ink: #0B0D0F;        /* text, strong borders, selected controls */
+  --dim: #5B6470;        /* secondary text */
+  --line: #C9CDD3;       /* hairlines and dividers */
+  --hot: #E4002B;        /* the one accent: primary action, live markers */
+  --ok: #0B7A38;         /* resolved, cleared, good */
+  --warn: #F0B44A;       /* pending, fills only */
+  --info: #0E6FD8;       /* you are here, focus ring */
+  --hot-wash: #FDEDEF;   /* tinted notices, one per status */
+  --ok-wash: #EAF5EE;
+  --warn-wash: #FDF4E3;
+  --warn-ink: #7A4A0E;   /* pending as text */
+
+  /* data: high, middle, low. Always in this order, always with a key */
+  --data-1: #E4002B;
+  --data-2: #E58A00;
+  --data-3: #3B6E8F;
+  --data-0: #A3A9B1;     /* no value, or everything else */
+
+  /* maps drawn by the app itself */
+  --map-land: #EEECE6;
+  --map-street: #D6D3CA;
+  --map-major: #B9B5AA;
+  --map-park: #D3DEC8;
+  --map-water: #C5D8E1;
+  --map-label: #6B6F73;
+
+  /* type */
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-body: "Public Sans", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* space, shape, depth */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-6: 24px; --space-8: 32px;
+  --radius-sm: 2px; --radius-md: 12px; --radius-lg: 20px; --radius-pill: 999px;
+  --shadow-1: 0 2px 8px rgba(0, 0, 0, .25);
+}
+
+/* base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 16px/1.5 var(--font-body); -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+
+/* header: the same bar on every app. Name first, red full stop, controls right */
+.lv-bar {
+  display: flex; align-items: center; gap: var(--space-4);
+  min-height: 60px; padding: var(--space-2) var(--space-4);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+  background: var(--surface); border-bottom: 2px solid var(--ink);
+}
+.lv-name {
+  margin: 0; white-space: nowrap; color: var(--ink); text-decoration: none;
+  font: 800 32px/1 var(--font-display); letter-spacing: 0; text-transform: uppercase;
+}
+.lv-name::after { content: "."; color: var(--hot); }
+.lv-bar__end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+
+/* headings and text */
+.lv-title { margin: 0; font: 800 32px/1.05 var(--font-display); letter-spacing: 0; }
+.lv-lede { margin: 0; font: 400 16px/1.5 var(--font-body); color: var(--dim); }
+.lv-num { font: 800 32px/1 var(--font-display); letter-spacing: 0; }
+.lv-data { font: 500 12px/1.35 var(--font-data); letter-spacing: 0; }
+
+/* button */
+.lv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--ink); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink);
+  font: 600 16px/1.25 var(--font-body); text-decoration: none; cursor: pointer;
+}
+.lv-btn--primary { background: var(--hot); border-color: var(--hot); color: var(--surface); }
+.lv-btn--dark { background: var(--ink); color: var(--surface); }
+.lv-btn--ghost { background: transparent; border-color: transparent; color: var(--dim); }
+.lv-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.lv-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* segmented control: pick one of a few views */
+.lv-seg { display: inline-flex; border: 2px solid var(--ink); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
+.lv-seg button { min-height: 40px; padding: 0 var(--space-3); border: 0; background: transparent; font: 600 14px/1 var(--font-body); cursor: pointer; }
+.lv-seg button[aria-pressed="true"], .lv-seg button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+.lv-seg button:focus-visible { outline-offset: -4px; }
+
+/* field. 16px text keeps iOS from zooming on focus */
+.lv-field {
+  width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--ink); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink); font: 400 16px/1.5 var(--font-body);
+}
+.lv-field::placeholder { color: var(--dim); opacity: 1; }
+
+/* card, tag, notice */
+.lv-card {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-4); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--radius-lg);
+}
+.lv-card__title { margin: 0; font: 600 20px/28px var(--font-body); }
+.lv-card__body { margin: 0; font: 400 14px/20px var(--font-body); color: var(--dim); }
+.lv-card__meta { font: 500 12px/16px var(--font-data); color: var(--dim); }
+.lv-tag {
+  display: inline-block; padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm); background: var(--wash); color: var(--ink);
+  font: 500 12px/16px var(--font-data);
+}
+.lv-tag--ok { background: var(--ok); color: var(--surface); }
+.lv-tag--warn { background: var(--warn); color: var(--ink); }
+.lv-note { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--wash); font: 400 14px/20px var(--font-body); }
+.lv-note--hot { background: var(--hot-wash); }
+.lv-note--ok { background: var(--ok-wash); }
+.lv-note--warn { background: var(--warn-wash); color: var(--warn-ink); }
+
+/* sheet */
+.lv-sheet {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-6); background: var(--surface);
+  border: 1px solid var(--line); border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-1);
+}
+.lv-sheet__grab { width: 44px; height: 5px; margin: 0 auto var(--space-1); border-radius: var(--radius-pill); background: var(--line); }
+.lv-sheet__title { margin: 0; font: 800 32px/34px var(--font-display); }
+.lv-sheet__row { display: flex; gap: var(--space-2); }
+
+/* controls that float on a map */
+.lv-mapbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border: 1px solid var(--line);
+  border-radius: var(--radius-md); background: var(--surface); color: var(--ink);
+  font: 600 20px/1 var(--font-body); box-shadow: var(--shadow-1); cursor: pointer;
+}
+.leaflet-container { background: var(--map-land); font-family: var(--font-body); }
+.leaflet-container .leaflet-control-zoom { border: 0; box-shadow: var(--shadow-1); border-radius: var(--radius-md); overflow: hidden; }
+.leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; font-size: 20px; background: var(--surface); color: var(--ink); border-color: var(--line); }
+.leaflet-container .leaflet-popup-content-wrapper { border-radius: var(--radius-md); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
+.leaflet-container .leaflet-tooltip { border: 0; border-radius: var(--radius-sm); background: var(--ink); color: var(--surface); box-shadow: none; font: 500 12px/16px var(--font-body); }
+.leaflet-container .leaflet-tooltip::before { display: none; }
+
+/* footer: where the data came from, then the link home */
+.lv-foot { padding: var(--space-4); border-top: 1px solid var(--line); color: var(--dim); font: 400 14px/20px var(--font-body); }
+.lv-foot a { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+/* lakeview:end */
+
+/* This app's own styles */
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+.start{max-width:40rem;margin:0 auto;padding:40px 16px 48px}
+.start h1,.big{margin:0;font:800 clamp(44px,11vw,72px)/.95 var(--font-display);text-wrap:balance}
+.start p{margin:16px 0 24px;color:var(--dim);font-size:18px}
+.find{position:relative}
+.find form{display:flex;gap:8px}
+.find .lv-field{flex:1;min-width:0}
+.hits{position:absolute;z-index:1200;left:0;right:0;top:calc(100% + 4px);border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-1);overflow:hidden}
+.hits button{display:block;width:100%;min-height:44px;padding:8px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.hits button:hover,.hits button:focus{background:var(--wash)}
+.tries{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.msg{margin-top:16px}
+.lv-bar .find{flex:1;max-width:420px;margin-left:auto}
+.lv-bar{position:sticky;top:0;z-index:1100}
+/* The map stays put while the story moves past it, and shows only the
+   requests the current chapter is talking about. */
+.story{display:block}
+.stage{position:sticky;top:62px;z-index:500;height:34vh;min-height:220px;border-bottom:1px solid var(--line);background:var(--map-land)}
+#map{position:absolute;inset:0}
+.leaflet-tile-pane{filter:grayscale(1) contrast(.85) brightness(1.1);opacity:.5}
+.cap{position:absolute;z-index:600;left:12px;bottom:12px;right:12px;pointer-events:none}
+.cap span{display:inline-block;padding:6px 10px;border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-1);font-size:14px;line-height:1.3}
+.key{display:inline-flex!important;gap:12px}.key i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%}
+.ch{max-width:40rem;margin:0 auto;padding:36px 16px 40px;border-bottom:1px solid var(--line)}
+.ch:last-of-type{border-bottom:0}
+.ch h2{margin:0 0 12px;font:800 clamp(32px,8vw,44px)/1 var(--font-display);text-wrap:balance}
+.ch p{margin:0 0 16px}.ch p.q{color:var(--dim)}
+.big em{font-style:normal;color:var(--hot)}
+.months{display:flex;align-items:flex-end;gap:2px;height:96px;margin-top:20px}
+.months i{flex:1;min-height:2px;background:var(--data-0)}.months i.now{background:var(--hot)}
+.ax{display:flex;justify-content:space-between;margin-top:6px;color:var(--dim)}
+.rows{margin:20px 0 0;padding:0;list-style:none}
+.rows li{padding:12px 0;border-top:1px solid var(--line)}
+.rl{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.rl b{font-weight:600}.rl span{flex:none;text-align:right}
+.track{position:relative;height:12px;margin-top:8px;border-radius:var(--radius-sm);background:var(--wash)}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:var(--radius-sm);background:var(--data-0)}
+.track i.hi{background:var(--hot)}
+.track u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;background:var(--ink)}
+.dots{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:20px}
+.dots div{display:flex;flex-direction:column;justify-content:flex-end;height:88px}
+.dots b{display:block;background:var(--hot);min-height:0}
+.dots small{margin-top:6px;text-align:center;color:var(--dim);font:500 12px/1 var(--font-data)}
+.act{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+@media(min-width:900px){
+  .story{display:grid;grid-template-columns:minmax(420px,1fr) 1.1fr}
+  .stage{grid-column:2;grid-row:1;height:calc(100dvh - 62px);border:0;border-left:1px solid var(--line)}
+  .text{grid-column:1;grid-row:1}
+  .ch{min-height:78vh;padding:64px 40px;display:flex;flex-direction:column;justify-content:center;margin:0}
+}
+</style>
+</head>
+<body>
+<header class="lv-bar"><a class="lv-name" href="/">My block</a><div class="find" id="barfind" hidden></div></header>
+
+<main id="start" class="start">
+  <h1>What does your block keep asking the city for?</h1>
+  <p>Type an address in the 44th Ward. You get one short story from the city's own records: what gets reported, how fast it's answered, what keeps coming back and what is still waiting.</p>
+  <div id="bigfind"><div class="find" id="find">
+    <form id="form" autocomplete="off"><input class="lv-field" id="q" aria-label="Address" placeholder="Your address" enterkeyhint="search"><button class="lv-btn lv-btn--primary">Go</button></form>
+    <div class="hits" id="hits" hidden></div>
+  </div></div>
+  <div class="tries" id="tries"></div>
+  <p class="lv-note msg" id="msg" role="status" hidden></p>
+</main>
+
+<main id="story" class="story" hidden>
+  <div class="stage"><div id="map"></div><div class="cap"><span id="cap"></span></div></div>
+  <div class="text" id="text"></div>
+</main>
+<footer class="lv-foot">Live from <a href="https://data.cityofchicago.org/d/v6vf-nfxy">Chicago 311</a>. These are requests from people, not proof of what is on the street: a block with a few persistent neighbors looks busier. Bulk entries by city crews are left out. "Closed" is the city's word and does not always mean fixed. Exact addresses are rounded to the block.</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){'use strict';
+var SODA='https://data.cityofchicago.org/resource/v6vf-nfxy.json',GEO='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/';
+var DAY=864e5,FT=3.28084,$=function(i){return document.getElementById(i)};
+/* City request types in the words a neighbor would use: [the thing, as a plural or mass noun; tool]. */
+var N={'Graffiti Removal Request':'graffiti','Rodent Baiting/Rat Complaint':'rats','Yard Waste Pick-Up Request':'yard waste pickups','E-Scooter Parking Complaint':'badly parked scooters','Divvy Bike Parking Complaint':'badly parked Divvy bikes','Pothole in Street Complaint':'potholes','Alley Pothole Complaint':'alley potholes','Tree Emergency':'tree emergencies','Tree Debris Clean-Up Request':'fallen branches','Tree Planting Request':'new trees','Tree Removal Inspection':'dead or dying trees','Sign Repair Request - All Other Signs':'broken or missing signs','Sign Repair Request - Stop Sign':'stop sign repairs','Sign Repair Request - One Way Sign':'one-way sign repairs','Sign Repair Request - Do Not Enter Sign':'do-not-enter sign repairs','Building Violation':'building violations','Buildings - Plumbing Violation':'plumbing violations','No Building Permit and Construction Violation':'construction without a permit','Water On Street Complaint':'water on the street','Water in Basement Complaint':'water in basements','Garbage Cart Maintenance':'broken garbage carts','Sanitation Code Violation':'trash violations','Dead Animal Pick-Up Request':'dead animals','Abandoned Vehicle Complaint':'abandoned cars','Traffic Signal Out Complaint':'traffic signals out','Water Lead Test Kit Request':'lead test kits','Street Light Out Complaint':'street lights out','Alley Light Out Complaint':'alley lights out','Street Light On During Day Complaint':'street lights on all day','Fly Dumping Complaint':'illegal dumping','Inspect Public Way Request':'sidewalk and street hazards','Sidewalk Inspection Request':'broken sidewalks','Blue Recycling Cart':'recycling carts','Recycling Pick Up':'missed recycling','Missed Garbage Pick-Up Complaint':'missed garbage pickups','Restaurant Complaint':'restaurant complaints','Sewer Cleaning Inspection Request':'blocked sewers','Snow \u2013 Uncleared Sidewalk Complaint':'unshoveled sidewalks','Ice and Snow Removal Request':'icy streets','Street Light Pole Door Missing Complaint':'open light pole panels','Street Light Pole Damage Complaint':'damaged light poles','Check for Leak':'possible water leaks','Street Cleaning Request':'dirty streets','Report an Injured Animal':'injured animals','Weed Removal Request':'overgrown weeds','Business Complaints':'business complaints','Nuisance Animal Complaint':'nuisance animals','Stray Animal Complaint':'stray animals','Clean Vacant Lot Request':'dirty vacant lots','City Vehicle Sticker Violation':'missing city stickers','No Air Conditioning':'apartments with no cooling','Low Water Pressure Complaint':'low water pressure','No Water Complaint':'no water','Bicycle Request/Complaint':'bike racks and lanes','Protected Bike Lane - Debris Removal':'debris in the bike lane'};
+/* Left out: calls that are not about a place, parking enforcement and a retired type the city closes automatically.
+   Bulk entries by city crews are left out in the queries, so every number here is somebody asking. */
+var SKIP={'311 INFORMATION ONLY CALL':1,'Cab Feedback':1,'Finance Parking Code Enforcement Review':1,'Tree Trim Request (NO LONGER BEING ACCEPTED)':1,'Aircraft Noise Complaint':1,'Pet Wellness Check Request':1,'Paid Sick Leave Violation':1,'City Vehicle Sticker Violation':1,'Wage Complaint':1};
+function name(t){return N[t]||t.replace(/ (Request|Complaint|Inspection)$/i,'').toLowerCase()}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function num(n){return Math.round(n).toLocaleString('en-US')}
+function iso(ms){return new Date(ms).toISOString().slice(0,10)}
+function median(a){if(!a.length)return null;a=a.slice().sort(function(x,y){return x-y});var m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2}
+function dist(a,b,c,d){var p=Math.PI/180;return Math.hypot((c-a)*111320,(d-b)*111320*Math.cos(a*p))}
+function count(rs,f){var o={};rs.forEach(function(r){var k=f(r);o[k]=(o[k]||0)+1});return o}
+/* one unit, rounded the way people talk */
+function wait(d){if(d==null)return'';var h=d*24;if(h<1)return'under an hour';if(h<20)return num(Math.max(1,h))+(Math.round(h)===1?' hour':' hours');if(d<1.5)return'about a day';if(d<60)return num(d)+' days';if(d<700)return num(d/30.4)+' months';return(d/365).toFixed(1).replace('.0','')+' years'}
+function times(x){return x<2.5?'twice':num(x)+' times'}
+function title(s){return String(s||'').toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase()})}
+/* The dataset names exact addresses. A story read by neighbors should name the block, not the neighbor. */
+function block(r){var n=parseInt(r.street_number,10);return(isNaN(n)?'':(Math.floor(n/100)*100)+' block of ')+[(r.street_direction||''),title(r.street_name)].join(' ').trim()}
+function get(u,p){var c=new AbortController(),t=setTimeout(function(){c.abort()},30000);return fetch(u+'?'+new URLSearchParams(p),{signal:c.signal}).then(function(r){if(!r.ok)throw Error(r.status);return r.json()}).finally(function(){clearTimeout(t)})}
+
+/* ---------- finding the address ---------- */
+var q=$('q'),hits=$('hits'),timer,seq=0;
+function say(t){$('msg').hidden=!t;$('msg').textContent=t||'';if(t&&!$('story').hidden){home()}}
+function home(){$('story').hidden=true;$('start').hidden=false;$('bigfind').appendChild($('find'));$('barfind').hidden=true}
+q.addEventListener('input',function(){clearTimeout(timer);var v=q.value.trim(),me=++seq;if(v.length<4){hits.hidden=true;return}
+  timer=setTimeout(function(){get(GEO+'suggest',{f:'json',countryCode:'USA',maxSuggestions:5,location:'-87.6500,41.9430',distance:3000,text:v+', Chicago, IL'}).then(function(j){if(me!==seq)return;hits.innerHTML='';(j.suggestions||[]).filter(function(s){return/Chicago/.test(s.text)}).forEach(function(s){var b=document.createElement('button');b.type='button';b.textContent=s.text.split(',')[0];b.onclick=function(){hits.hidden=true;find(s.text,s.magicKey)};hits.appendChild(b)});hits.hidden=!hits.children.length}).catch(function(){})},220)});
+$('form').addEventListener('submit',function(e){e.preventDefault();clearTimeout(timer);seq++;hits.hidden=true;if(q.value.trim())find(q.value.trim()+', Chicago, IL')});
+document.addEventListener('click',function(e){if(!$('find').contains(e.target))hits.hidden=true});
+['3200 N Broadway','3600 N Halsted St','2828 N Clark St','1100 W George St'].forEach(function(a){var b=document.createElement('button');b.className='lv-btn';b.textContent=a;b.onclick=function(){find(a+', Chicago, IL')};$('tries').appendChild(b)});
+function find(text,key){q.blur();say('Finding that address...');var p={f:'json',maxLocations:1,outFields:'Addr_type',singleLine:text};if(key)p.magicKey=key;
+  get(GEO+'findAddressCandidates',p).then(function(j){var c=j.candidates&&j.candidates[0];if(!c||c.score<85||/^(Locality|Postal)/.test(c.attributes&&c.attributes.Addr_type)){say('That address did not come up. Check the spelling, or try one of the examples.');return}load(c.location.y,c.location.x,c.address.split(',')[0])}).catch(function(){say('Address search is not answering. Check your connection and try again.')})}
+
+/* links shared from the old site carried the address this way */
+var old=new URLSearchParams(location.search).get('address');if(old)find(old+(/chicago/i.test(old)?'':', Chicago, IL'));
+
+/* ---------- the data ---------- */
+function load(lat,lon,label){say('Reading three years of city records...');
+  var now=Date.now(),y1=iso(now-365*DAY),y2=iso(now-730*DAY),y3=iso(now-1095*DAY),dy=260/111320,dx=dy/Math.cos(lat*Math.PI/180),P="(origin is null or origin!='Mass Entry') AND ",A=P+"ward=44 AND created_date>='";
+  Promise.all([
+    get(SODA,{$select:'sr_type,status,created_date,closed_date,street_number,street_direction,street_name,latitude,longitude,ward',$limit:12000,$where:P+"created_date>='"+y3+"' AND latitude between "+(lat-dy)+' and '+(lat+dy)+' AND longitude between '+(lon-dx)+' and '+(lon+dx)}),
+    get(SODA,{$select:'sr_type,count(*) as n,median(date_diff_d(closed_date,created_date)) as d',$group:'sr_type',$limit:300,$where:A+y1+"'"}),
+    get(SODA,{$select:'sr_type,count(*) as n',$group:'sr_type',$limit:300,$where:A+y2+"' AND created_date<'"+y1+"'"})
+  ]).then(function(a){var rows=a[0].filter(function(r){return!SKIP[r.sr_type]}).map(function(r){r.la=+r.latitude;r.lo=+r.longitude;r.at=Date.parse(r.created_date);r.m=dist(lat,lon,r.la,r.lo);r.d=r.closed_date?Math.max(0,(Date.parse(r.closed_date)-r.at)/DAY):null;r.age=(now-r.at)/DAY;return r});
+    if(!rows.some(function(r){return r.ward==='44'})){say('That spot is outside the 44th Ward, which is as far as this goes for now. Try one of the examples.');return}
+    var R=150,near=rows.filter(function(r){return r.m<=R});if(near.filter(function(r){return r.age<365}).length<25){R=250;near=rows.filter(function(r){return r.m<=R})}
+    if(near.filter(function(r){return r.age<365}).length<8){say('Only a handful of requests came from around '+label+' this year. That is good news, but not much of a story. Try a nearby corner.');return}
+    var ward={n:0,p:0,t:{}};a[1].forEach(function(w){if(SKIP[w.sr_type])return;ward.n+=+w.n;ward.t[w.sr_type]={n:+w.n,d:w.d==null?null:+w.d}});a[2].forEach(function(w){if(!SKIP[w.sr_type])ward.p+=+w.n});
+    say('');tell(near,ward,{lat:lat,lon:lon,label:label,R:R,now:now})
+  }).catch(function(e){console.error(e);say('The city data portal is not answering. Give it a minute and try again.')})}
+
+/* ---------- the story ---------- */
+var map,dots,here,ring,ch=[];
+function tell(rows,ward,at){
+  var yr=rows.filter(function(r){return r.age<365}),prev=rows.filter(function(r){return r.age>=365&&r.age<730}),n=yr.length,by=count(yr,function(r){return r.sr_type}),types=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+  var feet=at.R===150?'about a block':'about two blocks';ch=[];
+  /* 1. how much */
+  var g=prev.length>=20?(n/prev.length-1)*100:null,wg=ward.p?(ward.n/ward.p-1)*100:null,h='';
+  if(g!=null){h=Math.abs(g)<8?'That is about the same as the year before.':'That is '+(g>0?'up':'down')+' '+num(Math.abs(g))+'% from the year before.';if(wg!=null)h+=' Across the whole 44th Ward, requests are '+(Math.abs(wg)<3?'flat':(wg>0?'up ':'down ')+num(Math.abs(wg))+'%')+'.'}
+  var ms=[];for(var i=23;i>=0;i--)ms.push(rows.filter(function(r){return r.age>=i*365/12&&r.age<(i+1)*365/12}).length);var mx=Math.max.apply(0,ms);
+  ch.push({cap:'Every request in the past year',rows:yr,html:'<p class="q">Within '+feet+' of '+esc(at.label)+'</p><p class="big"><em>'+num(n)+'</em> requests to the city in a year.</p><p style="margin-top:16px">'+h+'</p><div class="months" role="img" aria-label="Requests per month for two years">'+ms.map(function(v,i){return'<i class="'+(i>11?'now':'')+'" style="height:'+v/mx*100+'%"></i>'}).join('')+'</div><div class="ax lv-data"><span>Two years ago</span><span>This past year in red</span></div>'});
+  /* 2. what it is known for */
+  var lift=types.filter(function(t){return by[t]>=Math.max(6,n*.02)&&ward.t[t]}).map(function(t){return{t:t,x:(by[t]/n)/(ward.t[t].n/ward.n)}}).sort(function(a,b){return b.x-a.x}),K=lift[0]&&lift[0].x>=1.8?lift[0]:null,top=types.slice(0,5);if(K&&top.indexOf(K.t)<0)top[4]=K.t;
+  var pk=Math.max.apply(0,top.map(function(t){return Math.max(by[t]/n,ward.t[t]?ward.t[t].n/ward.n:0)}));
+  ch.push({cap:cap(name(K?K.t:top[0])),rows:yr.filter(function(r){return r.sr_type===(K?K.t:top[0])}),back:yr,html:'<h2>'+(K?'What sets this block apart: '+name(K.t)+'.':'Mostly, this block reports '+name(top[0])+'.')+'</h2><p>'+(K?'They make up '+times(K.x).replace('twice','twice')+' the share of requests here that they do across the ward. ':'')+(K&&K.t!==top[0]?'The most common request is still '+name(top[0])+', at '+num(by[top[0]]/n*100)+' in every 100.':'That is '+num(by[top[0]]/n*100)+' in every 100.')+'</p><ul class="rows">'+top.map(function(t){var s=by[t]/n,w=ward.t[t]?ward.t[t].n/ward.n:0;return'<li><div class="rl"><b>'+esc(cap(name(t)))+'</b><span class="lv-data">'+num(by[t])+'</span></div><div class="track"><i class="'+(K&&t===K.t||!K&&t===top[0]?'hi':'')+'" style="width:'+s/pk*100+'%"></i><u style="left:'+w/pk*100+'%"></u></div></li>'}).join('')+'</ul><p class="q" style="margin-top:12px">Bars show the share of requests on this block. The black line is the ward.</p>'});
+  /* 3. how fast */
+  var sp=types.map(function(t){var c=yr.filter(function(r){return r.sr_type===t&&r.d!=null});return{t:t,n:c.length,d:median(c.map(function(r){return r.d}))}}).filter(function(s){return s.n>=5}).sort(function(a,b){return a.d-b.d});
+  if(sp.length>=4&&sp[sp.length-1].d>7){var f=sp.filter(function(s){return s.d<2}).sort(function(a,b){return b.n-a.n})[0]||sp[0],sl=sp[sp.length-1],pick=sp.length<=6?sp:sp.slice(0,3).concat(sp.slice(-3)),lg=function(d){return Math.log(1+d*24)/Math.log(1+sl.d*24)*100};if(pick.indexOf(f)<0)pick[2]=f,pick.sort(function(a,b){return a.d-b.d});
+    ch.push({cap:'<span class="key" style="padding:0;box-shadow:none"><span style="all:unset"><i style="background:var(--data-3)"></i>Within 3 days</span><span style="all:unset"><i style="background:var(--data-2)"></i>Within a month</span><span style="all:unset"><i style="background:var(--data-1)"></i>Longer</span></span>',rows:yr.filter(function(r){return r.d!=null}),color:function(r){return r.d<=3?'#3B6E8F':r.d<=31?'#E58A00':'#E4002B'},html:'<h2>'+cap(name(f.t))+': '+wait(f.d)+'. '+cap(name(sl.t))+': '+wait(sl.d)+'.</h2><p>That is the typical time for the city to close a request on this block. Some things have a crew waiting. Others have a line.</p><ul class="rows">'+pick.map(function(s){return'<li><div class="rl"><b>'+esc(cap(name(s.t)))+'</b><span class="lv-data">'+wait(s.d)+'</span></div><div class="track"><i class="'+(s===sl?'hi':'')+'" style="width:'+Math.max(2,lg(s.d))+'%"></i></div></li>'}).join('')+'</ul><p class="q" style="margin-top:12px">Only closed requests are counted, so the slow ones are really slower. Bar lengths are compressed to fit hours and months together.</p>'})}
+  /* 4. what keeps coming back */
+  var rp=count(yr,function(r){return r.sr_type+'|'+block(r)}),bk=Object.keys(rp).filter(function(k){return!/Yard Waste|Lead Test|Sticker|Planting/.test(k)}).sort(function(a,b){return rp[b]-rp[a]})[0];
+  if(bk&&rp[bk]>=6){var bt=bk.split('|')[0],bb=bk.split('|')[1],br=yr.filter(function(r){return r.sr_type===bt&&block(r)===bb}),mo=[];for(i=11;i>=0;i--)mo.push({n:br.filter(function(r){return r.age>=i*365/12&&r.age<(i+1)*365/12}).length,l:new Date(at.now-(i+.5)*365/12*DAY).toLocaleDateString('en-US',{month:'narrow'})});var mm=Math.max.apply(0,mo.map(function(m){return m.n})),act=mo.filter(function(m){return m.n}).length,done=br.filter(function(r){return r.d!=null}).length;
+    ch.push({cap:cap(name(bt))+', '+esc(bb),rows:br,back:yr,html:'<h2>'+cap(name(bt))+' on the '+esc(bb)+': reported '+num(br.length)+' times.</h2><p>'+(act>=5?'It came up in '+act+' of the last 12 months. The city closed '+num(done)+' of those requests, and new ones kept coming. When that happens, one more request is not the fix.':'It came in a burst, all within '+(act===1?'one month':act+' months of the year')+'. The city has closed '+num(done)+' of those requests.')+'</p><div class="dots" role="img" aria-label="Reports by month">'+mo.map(function(m){return'<div><b style="height:'+m.n/mm*66+'px"></b><small>'+m.l+'</small></div>'}).join('')+'</div>'})}
+  /* 5. still waiting */
+  var op=rows.filter(function(r){return r.status==='Open'}).sort(function(a,b){return b.age-a.age}),seen={},ol=op.filter(function(r){var k=r.sr_type;if(seen[k])return false;seen[k]=1;return true}).slice(0,4);
+  if(op.length&&op[0].age>30)ch.push({cap:'Still open',rows:op,back:[],html:'<h2>'+num(op.length)+(op.length===1?' request is':' requests are')+' still waiting.</h2><p>The oldest has been open for '+wait(op[0].age)+'.</p><ul class="rows">'+ol.map(function(r){return'<li><div class="rl"><b>'+esc(cap(name(r.sr_type)))+'</b><span class="lv-data">'+wait(r.age)+'</span></div><div class="q" style="color:var(--dim)">'+esc(block(r))+'</div></li>'}).join('')+'</ul><p class="q" style="margin-top:12px">The oldest of each kind, filed in the last three years.</p>'});
+  /* 6. so what */
+  var A=[],has=function(t){return(by[t]||0)>=3},link=function(u,t,s){A.push('<div class="lv-card"><p class="lv-card__title">'+s+'</p><a class="lv-btn'+(A.length?'':' lv-btn--primary')+'" href="'+u+'">'+t+'</a></div>')};
+  if(has('Graffiti Removal Request'))link('https://gone.hudetz.workers.dev/','Open Gone','See a tag? Report it with one photo.');
+  if(op.some(function(r){return r.sr_type==='Tree Planting Request'})||by['Tree Removal Inspection'])link('https://stump.hudetz.workers.dev/','Open Stump','Find spots near you that may be missing a street tree.');
+  if(has('Rodent Baiting/Rat Complaint'))link('https://rats.hudetz.workers.dev/','Open Rats','See if your block is on the list that never goes quiet.');
+  link('https://jurisdiction.hudetz.workers.dev/','Open Jurisdiction','Something stuck? Find out who is responsible for that exact spot.');
+  ch.push({cap:'Your block',rows:yr,html:'<h2>What you can do with this</h2><p>If something keeps coming back or has waited months, send the ward office the numbers from this page. A count is harder to wave off than a complaint.</p><div class="act"><button class="lv-btn lv-btn--dark" id="copy">Copy the numbers</button>'+A.slice(0,3).join('')+'</div>'});
+
+  $('start').hidden=true;$('story').hidden=false;$('barfind').hidden=false;$('barfind').appendChild($('find'));q.value=at.label;
+  $('text').innerHTML=ch.map(function(c,i){return'<section class="ch" data-i="'+i+'">'+c.html+'</section>'}).join('');
+  var sum='Around '+at.label+' ('+feet+'), past year: '+num(n)+' requests to 311'+(g!=null?', '+(g>0?'up ':'down ')+num(Math.abs(g))+'%':'')+'.'+(bk&&rp[bk]>=6?' '+cap(name(bk.split('|')[0]))+' on the '+bk.split('|')[1]+' reported '+rp[bk]+' times.':'')+(op.length?' '+op.length+' still open, the oldest for '+wait(op[0].age)+' ('+name(op[0].sr_type)+', '+block(op[0])+').':'')+' Source: Chicago 311, '+new Date(at.now).toLocaleDateString('en-US')+'.';
+  $('copy').onclick=function(){var b=this;navigator.clipboard.writeText(sum).then(function(){b.textContent='Copied'},function(){b.textContent=sum;b.style.cssText='text-align:left;font-weight:400'})};
+  if(!map){map=L.map('map',{zoomControl:false,attributionControl:true,scrollWheelZoom:false,dragging:false,touchZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomSnap:.25,preferCanvas:true});map.attributionControl.setPrefix(false);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);dots=L.layerGroup().addTo(map)}
+  if(here){map.removeLayer(here);map.removeLayer(ring)}
+  map.invalidateSize();var c=L.latLng(at.lat,at.lon);map.fitBounds(c.toBounds(at.R*2.15));
+  ring=L.circle(c,{radius:at.R,color:'#0B0D0F',weight:1.5,dashArray:'4 5',fill:false,interactive:false}).addTo(map);here=L.circleMarker(c,{radius:7,color:'#fff',weight:3,fillColor:'#0E6FD8',fillOpacity:1,interactive:false}).addTo(map);
+  scrollTo(0,0);cur=-1;show(0);watch()}
+/* several requests share one point, so size shows how many */
+function draw(rs,col,op){var g={};rs.forEach(function(r){var k=r.la.toFixed(5)+r.lo.toFixed(5)+(typeof col==='function'?col(r):'');(g[k]=g[k]||{r:r,n:0}).n++});Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return b.n-a.n}).forEach(function(x){L.circleMarker([x.r.la,x.r.lo],{radius:3.5+Math.min(16,Math.sqrt(x.n)*2),stroke:false,fillColor:typeof col==='function'?col(x.r):col,fillOpacity:op,interactive:false}).addTo(dots)})}
+var cur=-1,io;function show(i){if(i===cur||!ch[i])return;cur=i;dots.clearLayers();var c=ch[i];if(c.back)draw(c.back,'#A3A9B1',.35);draw(c.rows,c.color||'#E4002B',.6);here.bringToFront();$('cap').innerHTML=c.cap}
+function watch(){if(io)io.disconnect();var wide=innerWidth>=900;io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)show(+e.target.dataset.i)})},{rootMargin:wide?'-45% 0px -50% 0px':'-62% 0px -34% 0px'});document.querySelectorAll('.ch').forEach(function(s){io.observe(s)})}
+addEventListener('resize',function(){if(map&&!$('story').hidden){map.invalidateSize();watch()}});
+})();
+</script>
+</body>
+</html>
