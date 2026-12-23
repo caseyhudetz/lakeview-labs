@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-app="my-block" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* lakeview:start v2
+/* lakeview:start v3
    The shared look for every Lakeview app. Source of truth:
    github.com/caseyhudetz/lab-template/blob/main/design/lakeview.css
    Do not edit this copy. Change the source, then run design/sync.mjs. */
@@ -19,33 +19,37 @@
   color-scheme: light;
 
   /* color */
-  --paper: #FAFAF8;      /* page background */
+  --paper: #FBFAF7;      /* page background */
   --surface: #FFFFFF;    /* cards, sheets, inputs, header */
-  --wash: #EEECE6;       /* quiet fill: tags, empty states, map ground */
-  --ink: #0B0D0F;        /* text, strong borders, selected controls */
-  --dim: #5B6470;        /* secondary text */
-  --line: #C9CDD3;       /* hairlines and dividers */
-  --hot: #E4002B;        /* the one accent: primary action, live markers */
-  --ok: #0B7A38;         /* resolved, cleared, good */
-  --warn: #F0B44A;       /* pending, fills only */
-  --info: #0E6FD8;       /* you are here, focus ring */
-  --hot-wash: #FDEDEF;   /* tinted notices, one per status */
-  --ok-wash: #EAF5EE;
-  --warn-wash: #FDF4E3;
-  --warn-ink: #7A4A0E;   /* pending as text */
+  --wash: #F0EEE8;       /* quiet fill: tags, empty states, map ground */
+  --ink: #2B3238;        /* text, strong borders, selected controls */
+  --dim: #5C6469;        /* secondary text */
+  --line: #DAD9D3;       /* hairlines and dividers */
+  --hot: #4A6A98;        /* the app's own accent: primary action, live markers. Set per app below */
+  --app-wash: #E5ECF5;   /* the app's tint: header, highlights. Set per app below */
+  --edge: #858C91;       /* borders on controls */
+  --alert: #A5503C;      /* errors, late, missing. The same in every app */
+  --alert-wash: #F8EAE5;
+  --ok: #3F7350;         /* resolved, cleared, good */
+  --warn: #EBC583;       /* pending, fills only */
+  --info: #3F6FA8;       /* you are here, focus ring */
+  --hot-wash: var(--app-wash);
+  --ok-wash: #E9F1EA;
+  --warn-wash: #FAF1DF;
+  --warn-ink: #76531C;   /* pending as text */
 
   /* data: high, middle, low. Always in this order, always with a key */
-  --data-1: #E4002B;
-  --data-2: #E58A00;
-  --data-3: #3B6E8F;
-  --data-0: #A3A9B1;     /* no value, or everything else */
+  --data-1: #BC6A50;
+  --data-2: #DDAA5A;
+  --data-3: #7D9FB0;
+  --data-0: #B9BDBF;     /* no value, or everything else */
 
   /* maps drawn by the app itself */
-  --map-land: #EEECE6;
-  --map-street: #D6D3CA;
-  --map-major: #B9B5AA;
-  --map-park: #D3DEC8;
-  --map-water: #C5D8E1;
+  --map-land: #F0EEE8;
+  --map-street: #DEDBD2;
+  --map-major: #C8C4B9;
+  --map-park: #DBE5D2;
+  --map-water: #D0E0E6;
   --map-label: #6B6F73;
 
   /* type */
@@ -57,8 +61,19 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px;
   --space-4: 16px; --space-6: 24px; --space-8: 32px;
   --radius-sm: 2px; --radius-md: 12px; --radius-lg: 20px; --radius-pill: 999px;
-  --shadow-1: 0 2px 8px rgba(0, 0, 0, .25);
+  --shadow-1: 0 2px 10px rgba(43, 50, 56, .16);
 }
+
+/* one accent, one tint and one mark per app. Set <html data-app="rats">.
+   Everything else is shared. A new app adds one line here. */
+[data-app="scoot"] { --hot: #2F7A78; --app-wash: #E3EFED; --mark: 50%; }
+[data-app="rats"] { --hot: #9A5B45; --app-wash: #F5E8E1; --mark: 50% 50% 50% 0; }
+[data-app="graffiti"] { --hot: #7E5C8E; --app-wash: #F0E8F3; --mark: 0; }
+[data-app="jurisdiction"] { --hot: #4A6A98; --app-wash: #E5ECF5; --mark: 0; --mark-turn: rotate(45deg) scale(.85); }
+[data-app="bike"] { --hot: #8A6420; --app-wash: #F6ECD6; --mark: 50% 50% 0 0; }
+[data-app="stump"] { --hot: #55754A; --app-wash: #E7EFE1; --mark: 0 80% 0 80%; }
+[data-app="my-block"] { --hot: #A0566A; --app-wash: #F6E6EA; --mark: 25%; }
+[data-app="soon"] { --hot: #5F62A0; --app-wash: #E9E9F6; --mark: 50% 0 0 50%; }
 
 /* base */
 *, *::before, *::after { box-sizing: border-box; }
@@ -70,18 +85,21 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
 
-/* header: the same bar on every app. Name first, red full stop, controls right */
+/* header: the same bar on every app. Name first, then the app's mark, controls right */
 .lv-bar {
   display: flex; align-items: center; gap: var(--space-4);
   min-height: 60px; padding: var(--space-2) var(--space-4);
   padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
-  background: var(--surface); border-bottom: 2px solid var(--ink);
+  background: var(--app-wash); border-bottom: 1px solid var(--line);
 }
 .lv-name {
   margin: 0; white-space: nowrap; color: var(--ink); text-decoration: none;
   font: 800 32px/1 var(--font-display); letter-spacing: 0; text-transform: uppercase;
 }
-.lv-name::after { content: "."; color: var(--hot); }
+.lv-name::after {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 4px;
+  background: var(--hot); border-radius: var(--mark, 50%); transform: var(--mark-turn, none);
+}
 .lv-bar__end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
 /* headings and text */
@@ -94,26 +112,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .lv-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: 44px; padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--ink); border-radius: var(--radius-md);
+  border: 1.5px solid var(--edge); border-radius: var(--radius-md);
   background: var(--surface); color: var(--ink);
   font: 600 16px/1.25 var(--font-body); text-decoration: none; cursor: pointer;
 }
 .lv-btn--primary { background: var(--hot); border-color: var(--hot); color: var(--surface); }
-.lv-btn--dark { background: var(--ink); color: var(--surface); }
+.lv-btn--dark { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .lv-btn--ghost { background: transparent; border-color: transparent; color: var(--dim); }
 .lv-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .lv-btn[disabled] { opacity: .45; cursor: not-allowed; }
 
 /* segmented control: pick one of a few views */
-.lv-seg { display: inline-flex; border: 2px solid var(--ink); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
-.lv-seg button { min-height: 40px; padding: 0 var(--space-3); border: 0; background: transparent; font: 600 14px/1 var(--font-body); cursor: pointer; }
+.lv-seg { display: inline-flex; border: 1.5px solid var(--edge); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
+.lv-seg button { min-height: 44px; padding: 0 var(--space-3); border: 0; background: transparent; font: 600 14px/1 var(--font-body); cursor: pointer; }
 .lv-seg button[aria-pressed="true"], .lv-seg button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
 .lv-seg button:focus-visible { outline-offset: -4px; }
 
 /* field. 16px text keeps iOS from zooming on focus */
 .lv-field {
   width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--ink); border-radius: var(--radius-md);
+  border: 1.5px solid var(--edge); border-radius: var(--radius-md);
   background: var(--surface); color: var(--ink); font: 400 16px/1.5 var(--font-body);
 }
 .lv-field::placeholder { color: var(--dim); opacity: 1; }
@@ -135,7 +153,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .lv-tag--ok { background: var(--ok); color: var(--surface); }
 .lv-tag--warn { background: var(--warn); color: var(--ink); }
 .lv-note { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--wash); font: 400 14px/20px var(--font-body); }
-.lv-note--hot { background: var(--hot-wash); }
+.lv-note--hot { background: var(--app-wash); }
+.lv-note--alert { background: var(--alert-wash); color: var(--alert); }
 .lv-note--ok { background: var(--ok-wash); }
 .lv-note--warn { background: var(--warn-wash); color: var(--warn-ink); }
 
@@ -320,7 +339,7 @@ function tell(rows,ward,at){
   /* 3. how fast */
   var sp=types.map(function(t){var c=yr.filter(function(r){return r.sr_type===t&&r.d!=null});return{t:t,n:c.length,d:median(c.map(function(r){return r.d}))}}).filter(function(s){return s.n>=5}).sort(function(a,b){return a.d-b.d});
   if(sp.length>=4&&sp[sp.length-1].d>7){var f=sp.filter(function(s){return s.d<2}).sort(function(a,b){return b.n-a.n})[0]||sp[0],sl=sp[sp.length-1],pick=sp.length<=6?sp:sp.slice(0,3).concat(sp.slice(-3)),lg=function(d){return Math.log(1+d*24)/Math.log(1+sl.d*24)*100};if(pick.indexOf(f)<0)pick[2]=f,pick.sort(function(a,b){return a.d-b.d});
-    ch.push({cap:'<span class="key" style="padding:0;box-shadow:none"><span style="all:unset"><i style="background:var(--data-3)"></i>Within 3 days</span><span style="all:unset"><i style="background:var(--data-2)"></i>Within a month</span><span style="all:unset"><i style="background:var(--data-1)"></i>Longer</span></span>',rows:yr.filter(function(r){return r.d!=null}),color:function(r){return r.d<=3?'#3B6E8F':r.d<=31?'#E58A00':'#E4002B'},html:'<h2>'+cap(name(f.t))+': '+wait(f.d)+'. '+cap(name(sl.t))+': '+wait(sl.d)+'.</h2><p>That is the typical time for the city to close a request on this block. Some things have a crew waiting. Others have a line.</p><ul class="rows">'+pick.map(function(s){return'<li><div class="rl"><b>'+esc(cap(name(s.t)))+'</b><span class="lv-data">'+wait(s.d)+'</span></div><div class="track"><i class="'+(s===sl?'hi':'')+'" style="width:'+Math.max(2,lg(s.d))+'%"></i></div></li>'}).join('')+'</ul><p class="q" style="margin-top:12px">Only closed requests are counted, so the slow ones are really slower. Bar lengths are compressed to fit hours and months together.</p>'})}
+    ch.push({cap:'<span class="key" style="padding:0;box-shadow:none"><span style="all:unset"><i style="background:var(--data-3)"></i>Within 3 days</span><span style="all:unset"><i style="background:var(--data-2)"></i>Within a month</span><span style="all:unset"><i style="background:var(--data-1)"></i>Longer</span></span>',rows:yr.filter(function(r){return r.d!=null}),color:function(r){return r.d<=3?'#7D9FB0':r.d<=31?'#DDAA5A':'#BC6A50'},html:'<h2>'+cap(name(f.t))+': '+wait(f.d)+'. '+cap(name(sl.t))+': '+wait(sl.d)+'.</h2><p>That is the typical time for the city to close a request on this block. Some things have a crew waiting. Others have a line.</p><ul class="rows">'+pick.map(function(s){return'<li><div class="rl"><b>'+esc(cap(name(s.t)))+'</b><span class="lv-data">'+wait(s.d)+'</span></div><div class="track"><i class="'+(s===sl?'hi':'')+'" style="width:'+Math.max(2,lg(s.d))+'%"></i></div></li>'}).join('')+'</ul><p class="q" style="margin-top:12px">Only closed requests are counted, so the slow ones are really slower. Bar lengths are compressed to fit hours and months together.</p>'})}
   /* 4. what keeps coming back */
   var rp=count(yr,function(r){return r.sr_type+'|'+block(r)}),bk=Object.keys(rp).filter(function(k){return!/Yard Waste|Lead Test|Sticker|Planting/.test(k)}).sort(function(a,b){return rp[b]-rp[a]})[0];
   if(bk&&rp[bk]>=6){var bt=bk.split('|')[0],bb=bk.split('|')[1],br=yr.filter(function(r){return r.sr_type===bt&&block(r)===bb}),mo=[];for(i=11;i>=0;i--)mo.push({n:br.filter(function(r){return r.age>=i*365/12&&r.age<(i+1)*365/12}).length,l:new Date(at.now-(i+.5)*365/12*DAY).toLocaleDateString('en-US',{month:'narrow'})});var mm=Math.max.apply(0,mo.map(function(m){return m.n})),act=mo.filter(function(m){return m.n}).length,done=br.filter(function(r){return r.d!=null}).length;
@@ -347,7 +366,7 @@ function tell(rows,ward,at){
   scrollTo(0,0);cur=-1;show(0);watch()}
 /* several requests share one point, so size shows how many */
 function draw(rs,col,op){var g={};rs.forEach(function(r){var k=r.la.toFixed(5)+r.lo.toFixed(5)+(typeof col==='function'?col(r):'');(g[k]=g[k]||{r:r,n:0}).n++});Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return b.n-a.n}).forEach(function(x){L.circleMarker([x.r.la,x.r.lo],{radius:3.5+Math.min(16,Math.sqrt(x.n)*2),stroke:false,fillColor:typeof col==='function'?col(x.r):col,fillOpacity:op,interactive:false}).addTo(dots)})}
-var cur=-1,io;function show(i){if(i===cur||!ch[i])return;cur=i;dots.clearLayers();var c=ch[i];if(c.back)draw(c.back,'#A3A9B1',.35);draw(c.rows,c.color||'#E4002B',.6);here.bringToFront();$('cap').innerHTML=c.cap}
+var cur=-1,io;function show(i){if(i===cur||!ch[i])return;cur=i;dots.clearLayers();var c=ch[i];if(c.back)draw(c.back,'#B9BDBF',.35);draw(c.rows,c.color||'#A0566A',.6);here.bringToFront();$('cap').innerHTML=c.cap}
 function watch(){if(io)io.disconnect();var wide=innerWidth>=900;io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)show(+e.target.dataset.i)})},{rootMargin:wide?'-45% 0px -50% 0px':'-62% 0px -34% 0px'});document.querySelectorAll('.ch').forEach(function(s){io.observe(s)})}
 addEventListener('resize',function(){if(map&&!$('story').hidden){map.invalidateSize();watch()}});
 })();
